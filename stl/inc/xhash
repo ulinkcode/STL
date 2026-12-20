@@ -1669,40 +1669,15 @@ protected:
                 continue;
             }
 
-            // Search the bucket for the insertion location and move element if necessary.
-            _Unchecked_const_iterator _Insert_before = _Bucket_hi;
-            if (!_Traitsobj(_Inserted_key, _Traits::_Kfn(*_Insert_before))) {
-                // The inserted element belongs at the end of the bucket; splice it there and set _Bucket_hi to the
-                // new bucket inclusive end.
-                ++_Insert_before;
-                if (_Insert_before != _Inserted) { // avoid splice on element already in position
-                    _Mylist::_Scary_val::_Unchecked_splice(_Insert_before._Ptr, _Inserted._Ptr, _Next_inserted._Ptr);
-                }
-
-                _Bucket_hi = _Inserted;
-                continue;
+            // Equivalent keys are already contiguous in _List and hash to the same bucket, so appending to the end of
+            // the bucket preserves their grouping and relative order without invoking key_eq.
+            auto _Insert_before = _Bucket_hi;
+            ++_Insert_before;
+            if (_Insert_before != _Inserted) { // avoid splice on element already in position
+                _Mylist::_Scary_val::_Unchecked_splice(_Insert_before._Ptr, _Inserted._Ptr, _Next_inserted._Ptr);
             }
 
-            // The insertion point isn't *_Bucket_hi, so search [_Bucket_lo, _Bucket_hi) for insertion point; we
-            // go backwards for historical reasons.
-            for (;;) {
-                if (_Bucket_lo == _Insert_before) {
-                    // There are no equivalent keys in the bucket, so insert it at the beginning.
-                    // Element can't be already in position here because _Inserted_key != *_Insert_before
-                    _Mylist::_Scary_val::_Unchecked_splice(_Insert_before._Ptr, _Inserted._Ptr, _Next_inserted._Ptr);
-                    _Bucket_lo = _Inserted;
-                    break;
-                }
-
-                if (!_Traitsobj(_Inserted_key, _Traits::_Kfn(*--_Insert_before))) {
-                    // Found insertion point, move the element here, bucket bounds are already okay.
-                    ++_Insert_before;
-                    // Element can't be already in position here because all elements we're inserting are after all
-                    // the elements already in buckets, and *_Insert_before isn't the highest element in the bucket.
-                    _Mylist::_Scary_val::_Unchecked_splice(_Insert_before._Ptr, _Inserted._Ptr, _Next_inserted._Ptr);
-                    break;
-                }
-            }
+            _Bucket_hi = _Inserted;
         }
 
         _Guard._Target = nullptr;
